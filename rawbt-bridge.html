@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>RawBT Bridge</title>
+</head>
+<body>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const isAvailable = !!window.rawbt;
+  window.parent.postMessage({ type: "RAWBT_STATUS", status: isAvailable ? "found" : "not_found" }, "*");
+
+  window.addEventListener("message", async (event) => {
+    const msg = event.data;
+    if (!msg || msg.type !== "PRINT_RAWBT") return;
+
+    try {
+      if (!window.rawbt) {
+        window.parent.postMessage({ type: "PRINT_ERROR", reason: "RawBT not found" }, "*");
+        return;
+      }
+
+      const result = await window.rawbt.print({
+        data: msg.payload.data,
+        printer: msg.payload.printer || "MX10",
+        charset: "UTF-8",
+        cut: true,
+        beep: true
+      });
+
+      window.parent.postMessage({ type: "PRINT_SUCCESS", result }, "*");
+    } catch (e) {
+      window.parent.postMessage({ type: "PRINT_ERROR", reason: e.message }, "*");
+    }
+  });
+});
+</script>
+
+<button onclick="window.rawbt ? window.rawbt.print({data:'Test RawBT', printer:'MX10'}) : alert('RawBT nie wykryty')">
+  Test RawBT
+</button>
+</body>
+</html>
