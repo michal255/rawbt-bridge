@@ -4,18 +4,30 @@
   <meta charset="UTF-8">
   <title>RawBT Bridge</title>
 </head>
-<body>
+<body style="font-family: monospace; font-size: 14px; padding: 10px;">
 <script>
+function logToParent(msg) {
+  window.parent.postMessage({ type: "BRIDGE_LOG", message: msg }, "*");
+  console.log(msg);
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   const isAvailable = !!window.rawbt;
-  window.parent.postMessage({ type: "RAWBT_STATUS", status: isAvailable ? "found" : "not_found" }, "*");
+  logToParent("Bridge: załadowano. RawBT " + (isAvailable ? "wykryty ✅" : "niewidoczny ❌"));
+
+  window.parent.postMessage({
+    type: "RAWBT_STATUS",
+    status: isAvailable ? "found" : "not_found"
+  }, "*");
 
   window.addEventListener("message", async (event) => {
     const msg = event.data;
     if (!msg || msg.type !== "PRINT_RAWBT") return;
+    logToParent("Bridge: odebrano żądanie wydruku (" + msg.payload.data.length + " znaków)");
 
     try {
       if (!window.rawbt) {
+        logToParent("Bridge: brak obiektu window.rawbt ❌");
         window.parent.postMessage({ type: "PRINT_ERROR", reason: "RawBT not found" }, "*");
         return;
       }
@@ -28,16 +40,26 @@ document.addEventListener("DOMContentLoaded", () => {
         beep: true
       });
 
+      logToParent("Bridge: wydruk zakończony pomyślnie ✅");
       window.parent.postMessage({ type: "PRINT_SUCCESS", result }, "*");
     } catch (e) {
+      logToParent("Bridge: błąd drukowania ❌ " + e.message);
       window.parent.postMessage({ type: "PRINT_ERROR", reason: e.message }, "*");
     }
   });
 });
+
+function testRawBT() {
+  if (window.rawbt) {
+    logToParent("Bridge: testowy wydruk...");
+    window.rawbt.print({ data: 'Test RawBT', printer: 'MX10' });
+  } else {
+    logToParent("Bridge: RawBT nie wykryty ❌");
+    alert('RawBT nie wykryty');
+  }
+}
 </script>
 
-<button onclick="window.rawbt ? window.rawbt.print({data:'Test RawBT', printer:'MX10'}) : alert('RawBT nie wykryty')">
-  Test RawBT
-</button>
+<button onclick="testRawBT()">Test RawBT</button>
 </body>
 </html>
